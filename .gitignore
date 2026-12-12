@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Experiment tracking (local runs)
+mlruns/
+mlartifacts/
+
+# Generated splits (recreated by the pipeline and shared as workflow artifacts)
+data/train.csv
+data/test.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Exported notebook HTML (regenerated for each submission; uploaded manually)
+report/*.html
+
+# Personal planning notes
+Project_implemenation.md
+
+# Office temp / lock files
+~$*
+~WRL*.tmp

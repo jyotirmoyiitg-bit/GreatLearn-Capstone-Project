@@ -1,0 +1,93 @@
+{
+  "model_name": "xgboost",
+  "estimator": "XGBClassifier",
+  "params": {
+    "subsample": 0.85,
+    "reg_lambda": 5,
+    "n_estimators": 200,
+    "min_child_weight": 5,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "colsample_bytree": 0.6
+  },
+  "model_file": "best_model.joblib",
+  "portable_model_file": "best_model_xgb.ubj",
+  "features": [
+    "engine_rpm",
+    "lub_oil_pressure",
+    "fuel_pressure",
+    "coolant_pressure",
+    "lub_oil_temp",
+    "coolant_temp"
+  ],
+  "target": "engine_condition",
+  "positive_class": 1,
+  "positive_label": "faulty",
+  "threshold": 0.465772,
+  "target_recall": 0.9,
+  "selection_metric": "cv_roc_auc",
+  "cv_folds": 5,
+  "cv": {
+    "roc_auc": {
+      "mean": 0.70279,
+      "std": 0.005936
+    },
+    "average_precision": {
+      "mean": 0.799426,
+      "std": 0.007091
+    },
+    "f1": {
+      "mean": 0.763493,
+      "std": 0.003255
+    },
+    "recall": {
+      "mean": 0.850907,
+      "std": 0.008212
+    },
+    "precision": {
+      "mean": 0.692425,
+      "std": 0.004477
+    },
+    "accuracy": {
+      "mean": 0.667627,
+      "std": 0.004562
+    }
+  },
+  "test_at_0.5": {
+    "roc_auc": 0.701225,
+    "pr_auc": 0.799313,
+    "accuracy": 0.668032,
+    "precision": 0.691399,
+    "recall": 0.855055,
+    "f1": 0.764567,
+    "tn": 504,
+    "fp": 940,
+    "fn": 357,
+    "tp": 2106
+  },
+  "test_at_threshold": {
+    "roc_auc": 0.701225,
+    "pr_auc": 0.799313,
+    "accuracy": 0.663169,
+    "precision": 0.674369,
+    "recall": 0.900528,
+    "f1": 0.77121,
+    "tn": 373,
+    "fp": 1071,
+    "fn": 245,
+    "tp": 2218
+  },
+  "n_train": 15627,
+  "n_test": 3907,
+  "dataset_sha256_lf_normalised": "31acf96048351777e8088c4cd000478315f8784e133f1a9c986ef6c552732adf",
+  "git_commit": "dfd1394efde898a91b74cd7c15bb809d214fd8a8",
+  "mlflow_run_id": "90df8e5597044174a74f65577b720a09",
+  "versions": {
+    "python": "3.14.10",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  }
+}

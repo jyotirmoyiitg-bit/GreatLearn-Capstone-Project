@@ -1,0 +1,220 @@
+name: ML pipeline
+
+# End-to-end automation. Every push to main that touches the data, the code, the
+# app or this file runs:
+#
+#   register      validate the dataset against the registration contract
+#   prepare       clean and split; train.csv/test.csv shared as the `splits` artifact
+#   train         tune six models with MLflow tracking; best model shared as the `model` artifact
+#   test-app      run the Streamlit app headless against the new model, with the app's own dependencies
+#   commit-model  push models/ back to main ([skip ci]; models/ is not a trigger path either)
+#
+# Streamlit Community Cloud watches main, so the pushed model and any app change
+# are redeployed without a manual step.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/engine_data.csv"
+      - "data/dataset_registry.json"
+      - "src/**"
+      - "app/**"
+      - "tests/**"
+      - "requirements.txt"
+      - ".github/workflows/pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Explicit bash runs with `-eo pipefail`, so a failing script is not hidden by `| tee`.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  register:
+    name: Register and validate dataset
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate dataset against the registration contract
+        run: python src/register_data.py
+
+      - name: Check the committed registry matches the data
+        run: |
+          if ! git diff --exit-code -- data/dataset_registry.json; then
+            echo "::error::data/engine_data.csv changed but data/dataset_registry.json was not regenerated. Run 'python src/register_data.py' and commit the result."
+            exit 1
+          fi
+
+  prepare:
+    name: Clean and split data
+    needs: register
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Prepare train/test splits
+        run: |
+          python src/prepare_data.py | tee prepare_summary.txt
+          {
+            echo "### Data preparation"
+            echo '```'
+            cat prepare_summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload splits for the training job
+        uses: actions/upload-artifact@v7
+        with:
+          name: splits
+          path: |
+            data/train.csv
+            data/test.csv
+          if-no-files-found: error
+          retention-days: 30
+
+  train:
+    name: Train, tune and track models
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download splits from the prepare job
+        uses: actions/download-artifact@v8
+        with:
+          name: splits
+          path: data
+
+      - name: Train models (MLflow tracking)
+        run: |
+          python src/train_model.py | tee train_summary.txt
+          {
+            echo "### Model training"
+            echo '```'
+            cat train_summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload MLflow runs
+        uses: actions/upload-artifact@v7
+        with:
+          name: mlflow-runs
+          path: mlruns
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload best model
+        uses: actions/upload-artifact@v7
+        with:
+          name: model
+          path: models/
+          if-no-files-found: error
+          retention-days: 30
+
+  test-app:
+    name: Test the Streamlit app with the new model
+    needs: train
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+
+      - name: Install the app's deployment dependencies
+        run: pip install -r app/requirements.txt pytest==9.2.0
+
+      - name: Download the model from the train job
+        uses: actions/download-artifact@v8
+        with:
+          name: model
+          path: models
+
+      - name: Run the app smoke tests
+        run: |
+          python -m pytest tests -v | tee app_tests.txt
+          {
+            echo "### Streamlit app smoke tests"
+            echo '```'
+            cat app_tests.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  commit-model:
+    name: Commit best model to the repository
+    needs: [train, test-app]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Download best model
+        uses: actions/download-artifact@v8
+        with:
+          name: model
+          path: models
+
+      - name: Commit and push if the model changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all models/
+          if git diff --cached --quiet; then
+            echo "Model unchanged; nothing to commit." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -m "Update best model from run ${{ github.run_id }} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "Pushed $(git rev-parse --short HEAD) to main: $(git log -1 --pretty=%s)" | tee -a "$GITHUB_STEP_SUMMARY"

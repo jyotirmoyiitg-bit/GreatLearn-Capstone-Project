@@ -1,0 +1,28 @@
+{
+  "dataset": "engine_data",
+  "file": "data/engine_data.csv",
+  "sha256_lf_normalised": "31acf96048351777e8088c4cd000478315f8784e133f1a9c986ef6c552732adf",
+  "rows": 19535,
+  "columns": [
+    "Engine rpm",
+    "Lub oil pressure",
+    "Fuel pressure",
+    "Coolant pressure",
+    "lub oil temp",
+    "Coolant temp",
+    "Engine Condition"
+  ],
+  "features": [
+    "Engine rpm",
+    "Lub oil pressure",
+    "Fuel pressure",
+    "Coolant pressure",
+    "lub oil temp",
+    "Coolant temp"
+  ],
+  "target": "Engine Condition",
+  "target_distribution": {
+    "0": 7218,
+    "1": 12317
+  }
+}
