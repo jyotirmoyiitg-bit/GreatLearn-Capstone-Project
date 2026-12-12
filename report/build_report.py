@@ -30,7 +30,7 @@ PDF_OUT = REPORT_DIR / "JyotirmoyPramanik_Project3_PredictiveMaintenance_Interim
 
 LEARNER = "Jyotirmoy Pramanik"
 PROJECT = "Project 3 – Predictive Maintenance"
-REPO_URL = "https://github.com/jyotirmoyiitg-bit/Project3_PredictiveMaintenance"
+REPO_URL = "https://github.com/jyotirmoyiitg-bit/GreatLearn-Capstone-Project"
 CI_RUN = "45958658436"
 CI_RUN_URL = f"{REPO_URL}/actions/runs/{CI_RUN}"
 REPORT_DATE = "27 November 2026"

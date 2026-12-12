@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "report" / "evidence"
-REPO = "jyotirmoyiitg-bit/Project3_PredictiveMaintenance"
+REPO = "jyotirmoyiitg-bit/GreatLearn-Capstone-Project"
 REPO_URL = f"https://github.com/{REPO}"
 
 # A high-risk example engine for the app screenshot (low speed, high fuel pressure)

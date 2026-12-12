@@ -26,7 +26,7 @@ import streamlit as st
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MODELS_DIR = REPO_ROOT / "models"
 METADATA_PATH = MODELS_DIR / "model_metadata.json"
-REPO_URL = "https://github.com/jyotirmoyiitg-bit/Project3_PredictiveMaintenance"
+REPO_URL = "https://github.com/jyotirmoyiitg-bit/GreatLearn-Capstone-Project"
 
 # Input widgets: label, unit, allowed range, default (dataset median) and step.
 # The allowed range covers the range seen in the training data.
